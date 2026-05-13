@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini AI Clipper Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            background-color: #0f172a; 
+            color: #e2e8f0; 
+            font-family: 'Inter', sans-serif; 
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        .glass-panel { 
+            background: rgba(30, 41, 59, 0.7); 
+            backdrop-filter: blur(12px); 
+            border: 1px solid rgba(255,255,255,0.08); 
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-gradient { 
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); 
+            transition: all 0.3s ease;
+        }
+        .btn-gradient:hover { 
+            transform: translateY(-2px); 
+            box-shadow: 0 10px 20px -10px rgba(139, 92, 246, 0.5); 
+        }
+
+        .clip-card {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: all 0.3s ease;
+        }
+        .clip-card:hover {
+            border-color: rgba(139, 92, 246, 0.3);
+            transform: translateY(-4px);
+        }
+
+        .loader {
+            border: 3px solid rgba(255,255,255,0.1);
+            border-left-color: #8b5cf6;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden">
+
+    <!-- PANEL KIRI: INPUT & KONTROL -->
+    <div class="w-full md:w-[450px] flex-shrink-0 glass-panel flex flex-col h-full border-r border-slate-700/50 z-10 relative">
+        <!-- Header -->
+        <div class="p-6 border-b border-slate-700/50 bg-slate-900/50">
+            <h1 class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-500 flex items-center gap-2">
+                <span>✂️</span> AI Clipper
+            </h1>
+            <p class="text-xs text-slate-400 mt-1">YouTube to Viral Shorts Generator</p>
+        </div>
+
+        <!-- Scrollable Content Left -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-6">
+            
+            <!-- Input URL -->
+            <div class="space-y-2">
+                <label class="text-sm font-semibold text-slate-300">YouTube URL</label>
+                <input type="text" id="urlInput" placeholder="Paste link YouTube di sini..." 
+                       class="w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition text-white placeholder-slate-500">
+            </div>
+
+            <button onclick="fetchInfo()" id="btnFetch" class="w-full btn-gradient py-3 rounded-lg font-semibold text-white shadow-lg flex justify-center items-center gap-2">
+                <span>🚀 Mulai Analisis</span>
+            </button>
+
+            <!-- Loading State -->
+            <div id="loading" class="hidden flex items-center gap-3 text-sm text-purple-400 bg-purple-500/10 p-3 rounded-lg border border-purple-500/20">
+                <div class="loader"></div>
+                <span>Mengambil data & transkrip...</span>
+            </div>
+
+            <!-- Step 1: Gemini Integration -->
+            <div id="step1" class="hidden space-y-3 pt-4 border-t border-slate-700/50">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-white">Langkah 1: AI Analysis</h3>
+                    <span class="text-xs bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded">Manual</span>
+                </div>
+                
+                <div class="bg-slate-800/80 p-4 rounded-lg border border-slate-700 text-xs text-slate-400 leading-relaxed">
+                    Klik tombol di bawah. Prompt akan tersalin otomatis. Paste di <b>Gemini.google.com</b>, lalu copy hasilnya kembali ke sini.
+                </div>
+
+                <button onclick="openGemini()" class="w-full bg-slate-700 hover:bg-slate-600 text-white py-2.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 border border-slate-600">
+                    <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                    Salin Prompt & Buka Gemini
+                </button>
+            </div>
+
+            <!-- Step 2: Paste Result -->
+            <div id="step2" class="hidden space-y-3 pt-4 border-t border-slate-700/50">
+                <h3 class="text-sm font-bold text-white">Langkah 2: Parse Hasil</h3>
+                <textarea id="geminiOutput" rows="8" placeholder="Paste jawaban Gemini di sini..." 
+                          class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-xs text-slate-300 focus:outline-none focus:border-green-500 font-mono resize-none"></textarea>
+                
+                <button onclick="parseAndGenerate()" class="w-full bg-green-600 hover:bg-green-500 text-white py-2.5 rounded-lg text-sm font-semibold transition shadow-lg shadow-green-900/20">
+                    🔍 Generate Clips
+                </button>
+            </div>
+        </div>
+        
+        <!-- Footer Left -->
+        <div class="p-4 border-t border-slate-700/50 text-center text-xs text-slate-500">
+            Powered by FastAPI & Gemini
+        </div>
+    </div>
+
+    <!-- PANEL KANAN: HASIL & PREVIEW -->
+    <div class="flex-1 flex flex-col h-full bg-slate-900 relative">
+        <!-- Background Gradient Effect -->
+        <div class="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none opacity-20">
+            <div class="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] bg-purple-600 rounded-full mix-blend-screen filter blur-[100px]"></div>
+            <div class="absolute bottom-[-10%] left-[-10%] w-[500px] h-[500px] bg-blue-600 rounded-full mix-blend-screen filter blur-[100px]"></div>
+        </div>
+
+        <!-- Header Right -->
+        <div class="p-6 border-b border-slate-700/50 flex justify-between items-center bg-slate-900/80 backdrop-blur-sm z-10">
+            <div>
+                <h2 class="text-xl font-bold text-white" id="vidTitleDisplay">Waiting for input...</h2>
+                <p class="text-sm text-slate-400" id="vidMetaDisplay">-</p>
+            </div>
+            <img id="thumbDisplay" src="" class="h-12 w-20 object-cover rounded bg-slate-800 hidden">
+        </div>
+
+        <!-- Results Area -->
+        <div id="resultsContainer" class="flex-1 overflow-y-auto p-6 z-10">
+            
+            <!-- Empty State -->
+            <div id="emptyState" class="h-full flex flex-col items-center justify-center text-slate-500 opacity-60">
+                <svg class="w-20 h-20 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                <p class="text-lg font-medium">Hasil clip akan muncul di sini</p>
+                <p class="text-sm">Masukkan URL dan jalankan analisis AI</p>
+            </div>
+
+            <!-- Clips Grid -->
+            <div id="clipsGrid" class="grid grid-cols-1 xl:grid-cols-2 gap-6 pb-20">
+                <!-- Clip Cards will be injected here -->
+            </div>
+        </div>
+    </div>
+
+      <script>
+        let currentVideoInfo = null;
+
+        async function fetchInfo() {
+            const url = document.getElementById('urlInput').value;
+            if(!url) return alert("Masukkan URL YouTube!");
+            
+            // UI Updates
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('btnFetch').disabled = true;
+            document.getElementById('step1').classList.add('hidden');
+            document.getElementById('step2').classList.add('hidden');
+            
+            // Reset Right Panel safely
+            const resultsContainer = document.getElementById('resultsContainer');
+            resultsContainer.innerHTML = `
+                <div id="emptyState" class="h-full flex flex-col items-center justify-center text-slate-500 opacity-60">
+                    <svg class="w-20 h-20 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                    <p class="text-lg font-medium">Hasil clip akan muncul di sini</p>
+                    <p class="text-sm">Masukkan URL dan jalankan analisis AI</p>
+                </div>
+            `;
+
+            try {
+                const res = await fetch('/get-info', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({url})
+                });
+                
+                if(!res.ok) throw new Error("Gagal mengambil data");
+                
+                currentVideoInfo = await res.json();
+                
+                // Update Right Panel Header
+                document.getElementById('vidTitleDisplay').innerText = currentVideoInfo.title;
+                document.getElementById('vidMetaDisplay').innerText = `Durasi: ${formatTime(currentVideoInfo.duration)}`;
+                const thumb = document.getElementById('thumbDisplay');
+                thumb.src = currentVideoInfo.thumbnail;
+                thumb.classList.remove('hidden');
+
+                // Show Steps
+                document.getElementById('step1').classList.remove('hidden');
+
+            } catch(e) {
+                alert(e.message);
+                document.getElementById('resultsContainer').innerHTML = `<div class="text-red-400 text-center mt-10">Error: ${e.message}</div>`;
+            } finally {
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('btnFetch').disabled = false;
+            }
+        }
+
+        function openGemini() {
+            if(!currentVideoInfo) return;
+            
+            const transcript = currentVideoInfo.transcript || "Tidak ada transkrip tersedia.";
+            
+            const prompt = `
+Analisis video YouTube berikut untuk konten Short/Reels/TikTok.
+Judul: ${currentVideoInfo.title}
+
+Transkrip:
+"""
+${transcript}
+"""
+
+Tugas: Cari 3 momen terbaik yang berpotensi viral.
+Untuk setiap momen, berikan data dalam format berikut (JANGAN gunakan markdown code block, hanya teks polos):
+
+CLIP_START
+Hook: [Judul singkat menarik max 5 kata]
+Timestamp: [MM:SS] - [MM:SS]
+Caption: [Caption instagram/tiktok lengkap dengan hashtag]
+Reason: [Alasan psikologis singkat kenapa ini viral]
+CLIP_END
+
+Ulangi struktur CLIP_START ... CLIP_END sebanyak 3 kali.
+            `.trim();
+
+            navigator.clipboard.writeText(prompt).then(() => {
+                window.open('https://gemini.google.com', '_blank');
+                setTimeout(() => {
+                    document.getElementById('step2').classList.remove('hidden');
+                    document.getElementById('geminiOutput').focus();
+                }, 1000);
+            }).catch(err => {
+                alert("Gagal menyalin prompt. Coba manual.");
+            });
+        }
+
+        function parseAndGenerate() {
+            const text = document.getElementById('geminiOutput').value;
+            if(!text) return alert("Tempelkan hasil Gemini dulu!");
+
+            let clips = [];
+            
+            // Parse format structured CLIP_START...CLIP_END
+            const structuredRegex = /CLIP_START\s*Hook:\s*(.*?)\s*Timestamp:\s*(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\s*Caption:\s*(.*?)\s*Reason:\s*(.*?)\s*CLIP_END/gis;
+            let match;
+            let isStructured = false;
+
+            while ((match = structuredRegex.exec(text)) !== null) {
+                isStructured = true;
+                clips.push({
+                    hook: match[1].trim(),
+                    start: match[2],
+                    end: match[3],
+                    caption: match[4].trim(),
+                    reason: match[5].trim(),
+                    id: clips.length + 1
+                });
+            }
+
+            // Fallback ke regex timestamp biasa jika tidak ketemu format structured
+            if (!isStructured) {
+                const timeRegex = /(?:\[?)?(\d{1,2}:\d{2})(?:\])?\s*[-–to]+\s*(?:\[?)?(\d{1,2}:\d{2})(?:\])?/g;
+                let simpleMatch;
+                let idx = 1;
+                while ((simpleMatch = timeRegex.exec(text)) !== null) {
+                    clips.push({
+                        hook: `Clip Viral #${idx}`,
+                        start: simpleMatch[1],
+                        end: simpleMatch[2],
+                        caption: "Check out this moment! #viral #shorts",
+                        reason: "Detected high engagement potential.",
+                        id: idx++
+                    });
+                }
+            }
+
+            if(clips.length === 0) {
+                return alert("Format tidak dikenali. Pastikan menggunakan template CLIP_START...CLIP_END atau format timestamp MM:SS - MM:SS.");
+            }
+
+            renderClips(clips);
+        }
+
+        function renderClips(clips) {
+            const container = document.getElementById('resultsContainer');
+            container.innerHTML = ""; // Clear previous content
+            
+            const grid = document.createElement('div');
+            grid.className = "grid grid-cols-1 xl:grid-cols-2 gap-6 pb-20";
+            container.appendChild(grid);
+
+            clips.forEach(clip => {
+                const card = document.createElement('div');
+                card.className = "clip-card rounded-xl p-5 flex flex-col gap-4 relative overflow-hidden group bg-slate-800/50 border border-slate-700";
+                
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <span class="text-xs font-bold text-purple-400 uppercase tracking-wider">Potential Viral Hook</span>
+                            <h3 class="text-lg font-bold text-white mt-1 leading-tight">${escapeHtml(clip.hook)}</h3>
+                        </div>
+                        <div class="bg-slate-900 px-2 py-1 rounded text-xs font-mono text-slate-300 border border-slate-700">
+                            ${clip.start} - ${clip.end}
+                        </div>
+                    </div>
+
+                    <!-- Video Placeholder -->
+                    <div class="w-full aspect-video bg-black rounded-lg overflow-hidden relative shadow-inner border border-slate-800 flex items-center justify-center" id="video-container-${clip.id}">
+                        <span class="text-slate-500 text-sm">Click Generate to Preview</span>
+                    </div>
+
+                    <!-- Caption Box -->
+                    <div class="bg-slate-900/50 p-3 rounded-lg border border-slate-800">
+                        <p class="text-xs text-slate-400 mb-1 font-semibold">COPY CAPTION:</p>
+                        <p class="text-sm text-slate-200 italic">"${escapeHtml(clip.caption)}"</p>
+                    </div>
+
+                    <!-- Reason -->
+                    <p class="text-xs text-slate-500 leading-relaxed">
+                        <span class="text-green-400 font-semibold">Why it works:</span> ${escapeHtml(clip.reason)}
+                    </p>
+
+                    <!-- Action Button -->
+                    <button onclick="generateClip('${clip.start}', '${clip.end}', ${clip.id}, this)" 
+                            class="mt-auto w-full bg-slate-700 hover:bg-purple-600 hover:text-white text-slate-300 py-3 rounded-lg font-bold transition flex items-center justify-center gap-2 border border-slate-600 hover:border-purple-500">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        Generate & Preview Clip
+                    </button>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        async function generateClip(start, end, id, btn) {
+            const originalContent = btn.innerHTML;
+            btn.innerHTML = `<div class="loader border-white/30 border-l-white mr-2"></div> Processing...`;
+            btn.disabled = true;
+            btn.classList.add('opacity-75', 'cursor-not-allowed');
+
+            try {
+                const res = await fetch('/create-clip', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        url: document.getElementById('urlInput').value,
+                        start: start,
+                        end: end
+                    })
+                });
+
+                const data = await res.json();
+                
+                if(data.clip_url) {
+                    btn.innerHTML = `✅ Clip Ready`;
+                    btn.classList.replace('bg-slate-700', 'bg-green-600');
+                    btn.classList.replace('hover:bg-purple-600', 'hover:bg-green-500');
+                    btn.classList.replace('text-slate-300', 'text-white');
+                    
+                    const videoContainer = document.getElementById(`video-container-${id}`);
+                    if (videoContainer) {
+                        videoContainer.innerHTML = `
+                            <video controls autoplay class="w-full h-full object-contain">
+                                <source src="${data.clip_url}" type="video/mp4">
+                            </video>
+                        `;
+                        
+                        const downloadLink = document.createElement('a');
+                        downloadLink.href = data.clip_url;
+                        downloadLink.download = `clip_${id}.mp4`;
+                        downloadLink.className = "block text-center text-xs text-blue-400 hover:text-blue-300 mt-2 underline";
+                        downloadLink.innerText = "Download Video File";
+                        btn.parentElement.appendChild(downloadLink);
+                    }
+                } else {
+                    throw new Error("Failed to generate clip");
+                }
+            } catch(e) {
+                alert("Error: " + e.message);
+                btn.innerHTML = originalContent;
+                btn.disabled = false;
+                btn.classList.remove('opacity-75', 'cursor-not-allowed');
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return "";
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60);
+            const s = Math.floor(seconds % 60);
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+    </script>
+</body>
+</html>
